@@ -99,31 +99,4 @@ Strength of schedule is **SOS = ⅔ × OWP + ⅓ × OOWP**, where OWP is the ave
 | `scripts/02_tournament_matchups.R` | Builds each tournament game as favorite vs. underdog with underdog-minus-favorite stat differences | `data/tournament_upset_data.csv` |
 | `scripts/03_exploratory_analysis.R` | Upset rates, upset vs. non-upset comparisons, boxplots and correlations | `data/upset_summary.csv`, `data/upsets_by_seed_difference.csv`, `data/upset_statistic_comparison.csv` |
 | `scripts/04_modeling.R` | Fits and tests the logistic regression models | `data/model_comparison.csv`, `data/model_improvement.csv`, `data/model_odds_ratios.csv`, `data/model_vif.csv`, `data/test_predictions.csv`, `figures/odds_ratios.png`, `figures/calibration.png` |
-| `scripts/05_dashboard_data.R` | Packages the results for the dashboard | `dashboard/data.js` |
-| `dashboard/index.html` | Interactive results dashboard | — |
-
-## Tools
-
-- R and RStudio (tidyverse, ggplot2, jsonlite) for data preparation, modeling and figures
-- HTML, CSS and JavaScript for the dashboard
-- GitHub for version control and documentation
-
-## Project History
-
-- **Milestone 1:** chose the research question, met with my faculty advisor, examined the datasets and gathered background articles. Video: https://youtu.be/RUV-nK5dAqw
-- **Milestone 2:** built the data preparation and matchup scripts and completed the exploratory analysis. Video: _add link_
-- **Final:** built and tested the predictive models, created the dashboard, and completed the final presentation.
-
-## References
-
-- Dartmouth Sports Analytics: First-round upset indicators
-- Matt Worley: Predicting Upsets with Machine Learning
-- Dutta, S., Jacobson, S. H., & Sauppe, J. J. (2017). *Identifying NCAA tournament upsets using Balance Optimization Subset Selection.*
-- Kaggle. *March Machine Learning Mania 2026* [Data set].
-
-## Author
-
-Albert Blair  
-Mathematics and Data Science  
-University of Wisconsin–River Falls  
-CIDS 488 — Senior Capstone, Fall 2026
+|
