@@ -99,4 +99,56 @@ Strength of schedule is **SOS = ⅔ × OWP + ⅓ × OOWP**, where OWP is the ave
 | `scripts/02_tournament_matchups.R` | Builds each tournament game as favorite vs. underdog with underdog-minus-favorite stat differences | `data/tournament_upset_data.csv` |
 | `scripts/03_exploratory_analysis.R` | Upset rates, upset vs. non-upset comparisons, boxplots and correlations | `data/upset_summary.csv`, `data/upsets_by_seed_difference.csv`, `data/upset_statistic_comparison.csv` |
 | `scripts/04_modeling.R` | Fits and tests the logistic regression models | `data/model_comparison.csv`, `data/model_improvement.csv`, `data/model_odds_ratios.csv`, `data/model_vif.csv`, `data/test_predictions.csv`, `figures/odds_ratios.png`, `figures/calibration.png` |
-|
+| `scripts/05_dashboard_data.R` | Packages the results for the dashboard | `dashboard/data.js` |
+| `dashboard/index.html` | Interactive results dashboard | — |
+
+## Tools
+
+- R and RStudio (tidyverse, ggplot2, jsonlite) for data preparation, modeling and figures
+- HTML, CSS and JavaScript for the dashboard
+- GitHub for version control and documentation
+
+## Milestone 1
+
+For Milestone 1, I selected my research question, discussed the project with my faculty advisor, downloaded and examined the datasets, and identified relevant background articles related to NCAA Tournament upset prediction.
+
+I also established the overall direction of the project and identified regular-season team statistics that could potentially help explain tournament upsets.
+
+**Milestone 1 Video:**  
+https://youtu.be/RUV-nK5dAqw
+
+## Milestone 2
+
+For Milestone 2, I completed the main data preparation process and the exploratory analysis of NCAA Tournament upsets.
+
+The first script reorganizes the detailed regular-season results so that every team receives its own observation for each game, then summarizes them into season-level statistics and a strength-of-schedule measure. The second script combines these statistics with tournament results and seeds, organizes each matchup into a favorite and an underdog, and calculates every predictor as underdog minus favorite. The third script compares upset and non-upset games, examines upset rates by seed difference, and calculates correlations between the statistical differences and upsets.
+
+**Milestone 2 Video:**  
+_add link_
+
+## Milestone 3
+
+For Milestone 3, I built and tested the predictive models, created the results dashboard, and finished the project.
+
+The fourth script (`04_modeling.R`) fits three logistic regression models: seeds only, seeds plus 11 regular-season statistics, and seeds plus statistics chosen by backward selection. The models were trained on the 2003–2019 tournaments, compared with leave-one-season-out cross-validation, and tested once on the 2021–2025 tournaments. The script also calculates odds ratios to show which statistics matter most after accounting for seed, and saves the result tables and figures.
+
+The main finding is that seeds alone predicted upsets at least as well as seeds plus regular-season statistics on the test tournaments. Point margin and strength of schedule were the only statistics clearly linked to upsets after accounting for seed.
+
+The fifth script (`05_dashboard_data.R`) packages the results for an interactive dashboard (`dashboard/index.html`) that runs in any web browser with nothing to install. It includes a matchup predictor for any two tournament teams from 2003–2026, the odds ratio chart, the model comparison, and every 2021–2025 test game with both models’ predictions.
+
+**Final Presentation Video:**  
+_add link_
+
+## References
+
+- Dartmouth Sports Analytics: First-round upset indicators
+- Matt Worley: Predicting Upsets with Machine Learning
+- Dutta, S., Jacobson, S. H., & Sauppe, J. J. (2017). *Identifying NCAA tournament upsets using Balance Optimization Subset Selection.*
+- Kaggle. *March Machine Learning Mania 2026* [Data set].
+
+## Author
+
+Albert Blair  
+Mathematics and Data Science  
+University of Wisconsin–River Falls  
+CIDS 488 — Senior Capstone, Fall 2026
