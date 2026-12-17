@@ -2,10 +2,10 @@
 
 Source: [Kaggle — March Machine Learning Mania 2026](https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data)
 
-These datasets will be used to combine regular-season team statistics
-with NCAA tournament seeds and outcomes to study predictors of upsets.
+These datasets combine regular-season team statistics with NCAA
+tournament seeds and outcomes to study predictors of upsets.
 
-## Files
+## Original Kaggle files
 
 - **MRegularSeasonDetailedResults.csv:** Regular-season game results
   and detailed box-score statistics.
@@ -14,4 +14,19 @@ with NCAA tournament seeds and outcomes to study predictors of upsets.
 - **MNCAATourneySeeds.csv:** Tournament seeds for each team by season.
 - **MTeams.csv:** Team identification numbers and corresponding names.
 
-The CSV files are original downloads and have not been modified.
+The tournament, seed and team files are original downloads and have not
+been modified. `MRegularSeasonDetailedResults.csv` is an empty
+placeholder because the full file is too large for GitHub: download it
+from the Kaggle link above and place it in this folder before running
+`scripts/01_data_preparation.R`.
+
+## Files created by the scripts
+
+- **team_season_statistics.csv** (Script 01): season averages and
+  strength of schedule for every team, 2003-2026.
+- **tournament_upset_data.csv** (Script 02): one row per tournament
+  game, 2003-2025, with underdog-minus-favorite differences.
+- **upset_summary.csv, upsets_by_seed_difference.csv,
+  upset_statistic_comparison.csv** (Script 03): exploratory summaries.
+- **model_comparison.csv, model_improvement.csv, model_odds_ratios.csv,
+  model_vif.csv, test_predictions.csv** (Script 04): model results.
