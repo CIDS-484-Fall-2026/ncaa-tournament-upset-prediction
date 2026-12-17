@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCAA Tournament Upset Prediction</title>
+<meta name="claude:search" content="An interactive dashboard for a college capstone that predicts upsets in the NCAA men's basketball tournament. Visitors build a matchup between two tournament teams to see upset chances from a seeds-only model and a seeds-plus-stats model, and browse charts of upset rates, odds ratios and model test results. A clean sports analytics report with tabs, bar charts and sortable tables.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --surface-2: #efefef;
+    --border: #e2e2df;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ececec;
+    --axis: #bdbdbd;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --neutral: #9c9c9c;
+    --accent: #1b64be;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #262626; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a; --axis: #4a4a4a;
+    --series-1: #338ced; --series-2: #e76624; --neutral: #6f6f6f; --accent: #6aabf1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #111111;
+      --surface-1: #191919;
+      --surface-2: #262626;
+      --border: #2e2e2e;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2a2a2a;
+      --axis: #4a4a4a;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --neutral: #6f6f6f;
+      --accent: #6aabf1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 24px 0;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+  .byline { color: var(--text-secondary); font-size: 14px; margin: 0 0 18px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    color: var(--text-secondary);
+    padding: 10px 14px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  nav button:hover { color: var(--text-primary); }
+  nav button[aria-selected="true"] {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  main { padding: 24px; }
+  section[hidden] { display: none; }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card .sub { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; }
+  .source { margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; }
+  .question {
+    font-size: 17px;
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface-1);
+    border-radius: 0 8px 8px 0;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .tile .label { font-size: 13px; color: var(--text-secondary); }
+  .tile .value { font-size: 30px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .tile .note { font-size: 13px; color: var(--text-secondary); }
+  .findings { margin: 0; padding-left: 20px; }
+  .findings li { margin-bottom: 8px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
+  svg .axis-title { fill: var(--text-secondary); font-size: 12px; }
+  svg .label-strong { fill: var(--text-primary); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .swatch.line { height: 3px; border-radius: 2px; width: 16px; }
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.08s;
+    z-index: 10;
+    max-width: 260px;
+  }
+  #tooltip b { font-weight: 600; }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+  select, input[type="search"] {
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    min-width: 120px;
+  }
+  .controls .check { flex-direction: row; align-items: center; padding-bottom: 8px; }
+  .matchup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .matchup-grid { grid-template-columns: 1fr; } }
+  .team-box { background: var(--surface-2); border-radius: 8px; padding: 14px; }
+  .team-box .role { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .team-box .name { font-size: 20px; font-weight: 650; }
+  .team-box .meta { font-size: 13px; color: var(--text-secondary); }
+  .prob-row { display: grid; grid-template-columns: 150px 1fr 60px; gap: 12px; align-items: center; margin: 10px 0; font-size: 14px; }
+  .prob-track { background: var(--surface-2); border-radius: 4px; height: 18px; position: relative; }
+  .prob-fill { height: 100%; border-radius: 4px; }
+  .prob-value { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .callout { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; font-size: 14px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 13px; white-space: nowrap; }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--text-primary); }
+  td.num, th.num { text-align: right; }
+  tr.highlight td { font-weight: 600; }
+  .better { font-weight: 650; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--surface-2); color: var(--text-secondary); }
+  .tag.upset { color: var(--text-primary); border: 1px solid var(--series-2); }
+  .table-scroll { max-height: 520px; overflow: auto; }
+  .table-scroll thead th { position: sticky; top: 0; background: var(--surface-1); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+  footer { color: var(--text-secondary); font-size: 13px; padding: 0 24px 32px; }
+  .empty { color: var(--text-secondary); font-size: 14px; padding: 12px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Predicting NCAA Tournament Upsets</h1>
+    <p class="byline">Albert Blair &middot; Mathematics and Data Science, University of Wisconsin&ndash;River Falls &middot; Senior Capstone, Fall 2026</p>
+    <nav role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="matchup" aria-selected="false">Matchup Predictor</button>
+      <button role="tab" data-tab="stats" aria-selected="false">Which Stats Matter</button>
+      <button role="tab" data-tab="models" aria-selected="false">Model Test</button>
+      <button role="tab" data-tab="games" aria-selected="false">2021&ndash;2025 Games</button>
+      <button role="tab" data-tab="about" aria-selected="false">Method</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= OVERVIEW ================= -->
+  <section id="tab-overview">
+    <p class="question"><b>Research question:</b> Which regular-season team statistics are most useful for predicting upsets in the NCAA Men&rsquo;s Basketball Tournament?</p>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="card">
+      <h2>Key results</h2>
+      <ul class="findings" id="findings"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Upset rate by seed difference</h2>
+      <p class="sub">Share of games the higher-numbered seed won, 2003&ndash;2025. Hover a bar for the game count.</p>
+      <div id="chart-seed"></div>
+      <p class="source">Source: data/upsets_by_seed_difference.csv (Script 03). Games between equal seeds are not included.</p>
+    </div>
+  </section>
+
+  <!-- ================= MATCHUP ================= -->
+  <section id="tab-matchup" hidden>
+    <div class="card">
+      <h2>Build a matchup</h2>
+      <p class="sub">Pick any two teams from the same tournament field. Both models were trained on 2003&ndash;2019, so 2021&ndash;2026 matchups are true predictions.</p>
+      <div class="controls">
+        <label>Season <select id="m-season"></select></label>
+        <label>Team 1 <select id="m-team-a"></select></label>
+        <label>Team 2 <select id="m-team-b"></select></label>
+      </div>
+      <div id="matchup-output"></div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section id="tab-stats" hidden>
+    <div class="card">
+      <h2>What moves the odds of an upset</h2>
+      <p class="sub">Odds ratio for a one standard deviation increase in each underdog-minus-favorite difference, with seed and every other stat held constant. Above 1 means upsets become more likely.</p>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--series-2)"></i>Clear effect (95% interval excludes 1)</span>
+        <span><i class="swatch" style="background:var(--neutral)"></i>No clear effect</span>
+      </div>
+      <div id="chart-odds"></div>
+      <p class="source">Source: data/model_odds_ratios.csv (Script 04). Full model, 2003&ndash;2019 training seasons.</p>
+      <details>
+        <summary>Show as a table</summary>
+        <div id="table-odds"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>How to read this</h2>
+      <ul class="findings" id="stats-notes"></ul>
+    </div>
+  </section>
+
+  <!-- ================= MODELS ================= -->
+  <section id="tab-models" hidden>
+    <div class="card">
+      <h2>Do regular-season stats beat seeds alone?</h2>
+      <p class="sub">Each model was trained on 2003&ndash;2019 and tested once on the 2021&ndash;2025 tournaments (309 games). Lower log loss and Brier score are better; higher AUC is better.</p>
+      <div id="table-models"></div>
+      <div class="callout" id="improvement-note"></div>
+      <p class="source">Source: data/model_comparison.csv and data/model_improvement.csv (Script 04).</p>
+    </div>
+    <div class="card">
+      <h2>Predicted vs. actual upset rate, 2021&ndash;2025</h2>
+      <p class="sub">Test games split into five equal groups by predicted chance. Points on the dashed line mean the model&rsquo;s probabilities matched reality.</p>
+      <div class="legend">
+        <span><i class="swatch line" style="background:var(--series-1)"></i>Seeds only</span>
+        <span><i class="swatch line" style="background:var(--series-2)"></i>Seeds + stats</span>
+      </div>
+      <div id="chart-calibration"></div>
+      <p class="source">Source: data/test_predictions.csv (Script 04).</p>
+    </div>
+  </section>
+
+  <!-- ================= GAMES ================= -->
+  <section id="tab-games" hidden>
+    <div class="card">
+      <h2>Every 2021&ndash;2025 test game</h2>
+      <p class="sub">Upset chances each model gave before the game. Click a column header to sort.</p>
+      <div class="controls">
+        <label>Season <select id="g-season"></select></label>
+        <label>Result
+          <select id="g-result">
+            <option value="all">All games</option>
+            <option value="1">Upsets only</option>
+            <option value="0">Favorite won</option>
+          </select>
+        </label>
+        <label>Team <input type="search" id="g-search" placeholder="Search a team"></label>
+      </div>
+      <div id="games-count" class="sub"></div>
+      <div class="table-scroll" id="table-games"></div>
+      <p class="source">Source: data/test_predictions.csv (Script 04).</p>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section id="tab-about" hidden>
+    <div class="card">
+      <h2>Method</h2>
+      <ul class="findings">
+        <li><b>Data:</b> Kaggle March Machine Learning Mania 2026 &mdash; regular-season box scores, tournament results, seeds and team names.</li>
+        <li><b>Upset:</b> the team with the larger seed number wins. Games between equal seeds (such as Final Four matchups of two 1 seeds) are left out.</li>
+        <li><b>Predictors:</b> each team&rsquo;s regular-season averages, entered as <i>underdog minus favorite</i>. Strength of schedule = &#8532; &times; opponents&rsquo; win % + &#8531; &times; opponents&rsquo; opponents&rsquo; win %.</li>
+        <li><b>Models:</b> logistic regression. Seeds only uses seed difference; Seeds + stats adds 11 regular-season stats. Points scored and allowed were left out because point margin already equals their difference.</li>
+        <li><b>Testing:</b> trained on 2003&ndash;2019, with leave-one-season-out cross-validation for model choices. Tested once on 2021&ndash;2025 (there was no 2020 tournament).</li>
+        <li><b>Limitations:</b> 309 test games is a small sample; season averages miss injuries and late-season form; a 1-vs-2 and a 15-vs-16 game have the same seed difference.</li>
+      </ul>
+      <p class="source">Code: scripts/01&ndash;05 in the GitHub repository CIDS-484-Fall-2026/ncaa-tournament-upset-prediction.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">Built with R (tidyverse) and a plain HTML page. Data refreshed by running scripts/05_dashboard_data.R.</footer>
+
+<div id="tooltip" role="tooltip"></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var D = window.DASHBOARD_DATA;
+  if (!D) {
+    document.querySelector("main").innerHTML =
+      '<div class="card">Could not load data.js. Keep index.html and data.js in the same folder.</div>';
+    return;
+  }
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+
+  // ---------- helpers ----------
+  function el(tag, attrs, text) {
+    var node = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function pct(x, digits) { return (x * 100).toFixed(digits === undefined ? 1 : digits) + "%"; }
+  function fmt(x, digits) { return Number(x).toFixed(digits); }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function byModel(name) {
+    return D.model_comparison.filter(function (m) { return m.Model === name; })[0];
+  }
+
+  var tip = document.getElementById("tooltip");
+  function showTip(html, evt) {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    moveTip(evt);
+  }
+  function moveTip(evt) {
+    var x = evt.clientX + 14, y = evt.clientY + 14;
+    var r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = evt.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = evt.clientY - r.height - 14;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.opacity = 0; }
+  function addHover(node, htmlFn) {
+    node.addEventListener("mouseenter", function (e) { showTip(htmlFn(), e); });
+    node.addEventListener("mousemove", moveTip);
+    node.addEventListener("mouseleave", hideTip);
+  }
+
+  // ---------- tabs ----------
+  var tabs = document.querySelectorAll("nav button");
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      tabs.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+      document.querySelectorAll("main > section").forEach(function (s) {
+        s.hidden = s.id !== "tab-" + btn.dataset.tab;
+      });
+      hideTip();
+    });
+  });
+
+  // ---------- overview ----------
+  var seedOnly = byModel("Seed Only");
+  var fullM = byModel("Full");
+  var S = D.summary;
+  var oddsSorted = D.odds_ratios.slice();
+  var orBy = {};
+  D.odds_ratios.forEach(function (o) { orBy[o.Predictor] = o; });
+
+  var tiles = [
+    { label: "Tournament games analyzed", value: S.total_games.toLocaleString(),
+      note: S.total_upsets + " upsets (" + pct(S.total_upsets / S.total_games) + "), " + S.first_season + "\u2013" + S.last_season },
+    { label: "Test accuracy, seeds only", value: pct(seedOnly.Test_Accuracy),
+      note: S.test_games + " games, 2021\u20132025" },
+    { label: "Test accuracy, seeds + stats", value: pct(fullM.Test_Accuracy),
+      note: "Stats did not improve on seeds" },
+    { label: "Strongest stat after seed", value: fmt(orBy.PointMarginDifference.OddsRatioPerSD, 2) + "\u00d7",
+      note: "Odds of an upset per 1 SD better point margin" }
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(function (t) {
+    return '<div class="tile"><div class="label">' + t.label + '</div><div class="value">' + t.value +
+      '</div><div class="note">' + t.note + "</div></div>";
+  }).join("");
+
+  var imp = D.model_improvement[0];
+  document.getElementById("findings").innerHTML = [
+    "<b>Seeds alone predicted upsets at least as well as seeds plus regular-season stats.</b> On 2021\u20132025, log loss was " +
+      fmt(seedOnly.Test_LogLoss, 3) + " for seeds only vs. " + fmt(fullM.Test_LogLoss, 3) + " with stats (lower is better).",
+    "<b>The gap is small enough to be chance.</b> The 95% range for the change in log loss runs from " +
+      fmt(-imp.Lower95, 3) + " worse to " + fmt(imp.Upper95, 3) + " better, so the stats showed no improvement, but 309 games cannot rule one out.",
+    "<b>Point margin and strength of schedule</b> were the only stats with a clear link to upsets after accounting for seed (odds ratios " +
+      fmt(orBy.PointMarginDifference.OddsRatioPerSD, 2) + " and " + fmt(orBy.SOSDifference.OddsRatioPerSD, 2) + " per standard deviation).",
+    "<b>Stats helped on the training years but not the test years</b> (cross-validated log loss " + fmt(fullM.CV_LogLoss, 3) +
+      " vs. " + fmt(seedOnly.CV_LogLoss, 3) + "), which suggests the seeding committee already captures most of what these stats show."
+  ].map(function (s) { return "<li>" + s + "</li>"; }).join("");
+
+  // ---------- chart: upset rate by seed difference ----------
+  (function () {
+    var data = D.upsets_by_seed_difference;
+    var W = 900, H = 320, m = { t: 16, r: 12, b: 52, l: 48 };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": "Bar chart of upset rate by seed difference" });
+    var iw = W - m.l - m.r, ih = H - m.t - m.b;
+    var yMax = 0.6;
+    var y = function (v) { return m.t + ih - (v / yMax) * ih; };
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].forEach(function (v) {
+      svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--grid)" }));
+      svg.appendChild(el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, Math.round(v * 100) + "%"));
+    });
+    var band = iw / data.length, bw = Math.min(40, band - 10);
+    data.forEach(function (d, i) {
+      var cx = m.l + band * i + band / 2;
+      var top = y(d.UpsetRate), h = m.t + ih - top;
+      var r = Math.min(4, h);
+      var path = "M" + (cx - bw / 2) + "," + (m.t + ih) + " V" + (top + r) +
+        " Q" + (cx - bw / 2) + "," + top + " " + (cx - bw / 2 + r) + "," + top +
+        " H" + (cx + bw / 2 - r) + " Q" + (cx + bw / 2) + "," + top + " " + (cx + bw / 2) + "," + (top + r) +
+        " V" + (m.t + ih) + " Z";
+      svg.appendChild(el("path", { d: path, fill: "var(--series-1)" }));
+      if (d.Games >= 50) {
+        svg.appendChild(el("text", { x: cx, y: top - 6, "text-anchor": "middle", "class": "label-strong" }, Math.round(d.UpsetRate * 100) + "%"));
+      }
+      svg.appendChild(el("text", { x: cx, y: m.t + ih + 18, "text-anchor": "middle", "class": "label-strong" }, d.SeedDifference));
+      svg.appendChild(el("text", { x: cx, y: m.t + ih + 33, "text-anchor": "middle", "font-size": "10" }, "n=" + d.Games));
+      var hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent" });
+      addHover(hit, function () {
+        return "<b>Seed difference " + d.SeedDifference + "</b><br>" + d.Upsets + " upsets in " + d.Games +
+          " games<br>Upset rate: <b>" + pct(d.UpsetRate) + "</b>" + (d.Games < 50 ? "<br><i>Small sample</i>" : "");
+      });
+      svg.appendChild(hit);
+    });
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, stroke: "var(--axis)" }));
+    svg.appendChild(el("text", { x: m.l + iw / 2, y: H - 4, "text-anchor": "middle", "class": "axis-title" },
+      "Seed difference (underdog seed \u2212 favorite seed). Labels shown for groups with 50+ games."));
+    document.getElementById("chart-seed").appendChild(svg);
+  })();
+
+  // ---------- chart: odds ratios ----------
+  var PRETTY = {
+    PointMarginDifference: "Point margin",
+    SOSDifference: "Strength of schedule",
+    SeedDifference: "Seed difference",
+    ThreePPercentDifference: "Three-point %",
+    AssistDifference: "Assists",
+    StealDifference: "Steals",
+    TurnoverDifference: "Turnovers",
+    FGPercentDifference: "Field-goal %",
+    ReboundDifference: "Rebounds",
+    WinPctDifference: "Win %",
+    BlockDifference: "Blocks",
+    FTPercentDifference: "Free-throw %"
+  };
+  (function () {
+    var data = oddsSorted.slice().sort(function (a, b) { return b.OddsRatioPerSD - a.OddsRatioPerSD; });
+    var W = 900, rowH = 32, m = { t: 10, r: 24, b: 44, l: 170 };
+    var H = m.t + m.b + rowH * data.length;
+    var iw = W - m.l - m.r;
+    var lo = Math.log(0.5), hi = Math.log(3);
+    var x = function (v) { return m.l + (Math.log(v) - lo) / (hi - lo) * iw; };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Odds ratio chart" });
+    [0.5, 0.7, 1, 1.5, 2, 3].forEach(function (v) {
+      svg.appendChild(el("line", { x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, stroke: v === 1 ? "var(--axis)" : "var(--grid)",
+        "stroke-dasharray": v === 1 ? "4 4" : "" }));
+      svg.appendChild(el("text", { x: x(v), y: H - m.b + 18, "text-anchor": "middle" }, v));
+    });
+    svg.appendChild(el("text", { x: m.l + iw / 2, y: H - 6, "text-anchor": "middle", "class": "axis-title" },
+      "Odds ratio per 1 SD increase (log scale)   \u2190 upset less likely   |   upset more likely \u2192"));
+    data.forEach(function (d, i) {
+      var cy = m.t + rowH * i + rowH / 2;
+      var clear = d.Lower95 > 1 || d.Upper95 < 1;
+      var color = clear ? "var(--series-2)" : "var(--neutral)";
+      svg.appendChild(el("text", { x: m.l - 12, y: cy + 4, "text-anchor": "end", "class": clear ? "label-strong" : "" },
+        PRETTY[d.Predictor] || d.Predictor));
+      svg.appendChild(el("line", { x1: x(Math.max(d.Lower95, 0.5)), x2: x(Math.min(d.Upper95, 3)), y1: cy, y2: cy,
+        stroke: color, "stroke-width": 2, "stroke-linecap": "round" }));
+      svg.appendChild(el("circle", { cx: x(d.OddsRatioPerSD), cy: cy, r: 5.5, fill: color, stroke: "var(--surface-1)", "stroke-width": 2 }));
+      var hit = el("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" });
+      addHover(hit, function () {
+        return "<b>" + (PRETTY[d.Predictor] || d.Predictor) + "</b><br>Odds ratio: <b>" + fmt(d.OddsRatioPerSD, 2) +
+          "</b><br>95% interval: " + fmt(d.Lower95, 2) + " to " + fmt(d.Upper95, 2) + "<br>p-value: " +
+          (d.PValue < 0.001 ? "< 0.001" : fmt(d.PValue, 3));
+      });
+      svg.appendChild(hit);
+    });
+    document.getElementById("chart-odds").appendChild(svg);
+
+    document.getElementById("table-odds").innerHTML =
+      "<table><thead><tr><th>Statistic</th><th class='num'>Odds ratio</th><th class='num'>95% interval</th><th class='num'>p-value</th></tr></thead><tbody>" +
+      data.map(function (d) {
+        return "<tr><td>" + (PRETTY[d.Predictor] || d.Predictor) + "</td><td class='num'>" + fmt(d.OddsRatioPerSD, 2) +
+          "</td><td class='num'>" + fmt(d.Lower95, 2) + "\u2013" + fmt(d.Upper95, 2) + "</td><td class='num'>" +
+          (d.PValue < 0.001 ? "&lt; 0.001" : fmt(d.PValue, 3)) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+
+    document.getElementById("stats-notes").innerHTML = [
+      "<b>Point margin (" + fmt(orBy.PointMarginDifference.OddsRatioPerSD, 2) + "\u00d7):</b> when the underdog\u2019s average scoring margin is closer to the favorite\u2019s, or better, upsets become much more likely.",
+      "<b>Strength of schedule (" + fmt(orBy.SOSDifference.OddsRatioPerSD, 2) + "\u00d7):</b> underdogs that played a schedule nearly as tough as the favorite\u2019s pulled more upsets.",
+      "<b>Seed difference</b> shrinks toward 1 here because point margin and schedule already explain much of why teams are seeded far apart.",
+      "<b>Everything else</b> (shooting, rebounds, assists, turnovers, steals, blocks, win %) has an interval that includes 1, so there is no clear effect once the other stats are in the model."
+    ].map(function (s) { return "<li>" + s + "</li>"; }).join("");
+  })();
+
+  // ---------- model comparison ----------
+  (function () {
+    var names = { "Seed Only": "Seeds only", "Full": "Seeds + all stats", "Reduced": "Seeds + selected stats", "Base Rate": "Same chance every game" };
+    var order = ["Seed Only", "Full", "Reduced", "Base Rate"];
+    var rows = order.map(byModel);
+    var best = {
+      ll: Math.min.apply(null, rows.map(function (r) { return r.Test_LogLoss; })),
+      br: Math.min.apply(null, rows.map(function (r) { return r.Test_Brier; })),
+      auc: Math.max.apply(null, rows.map(function (r) { return r.Test_AUC; }))
+    };
+    document.getElementById("table-models").innerHTML =
+      "<table><thead><tr><th>Model</th><th class='num'>Test log loss</th><th class='num'>Test Brier</th><th class='num'>Test AUC</th>" +
+      "<th class='num'>Test accuracy</th><th class='num'>Training log loss (CV)</th></tr></thead><tbody>" +
+      rows.map(function (r) {
+        function b(v, isBest, d) { return "<td class='num" + (isBest ? " better" : "") + "'>" + fmt(v, d) + "</td>"; }
+        return "<tr><td>" + names[r.Model] + "</td>" +
+          b(r.Test_LogLoss, r.Test_LogLoss === best.ll, 3) +
+          b(r.Test_Brier, r.Test_Brier === best.br, 3) +
+          b(r.Test_AUC, r.Test_AUC === best.auc, 3) +
+          "<td class='num'>" + pct(r.Test_Accuracy) + "</td>" +
+          "<td class='num'>" + fmt(r.CV_LogLoss, 3) + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      "<p class='source'>Bold marks the best test value in each column. &ldquo;Same chance every game&rdquo; always picks the favorite, so its accuracy equals the favorites&rsquo; win rate.</p>";
+
+    document.getElementById("improvement-note").innerHTML =
+      "<b>Seeds + all stats vs. seeds only:</b> log loss was " + fmt(-imp.LogLossImprovement, 3) +
+      " worse on the test games. Resampling the 309 games 5,000 times gave a 95% range from " + fmt(-imp.Lower95, 3) +
+      " worse to " + fmt(imp.Upper95, 3) + " better, and the stats model came out ahead in only " +
+      Math.round(imp.ShareOfResamplesImproved * 100) + "% of resamples.";
+  })();
+
+  // ---------- chart: calibration ----------
+  (function () {
+    var W = 560, H = 460, m = { t: 16, r: 24, b: 50, l: 56 };
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, max = 0.6;
+    var x = function (v) { return m.l + v / max * iw; };
+    var y = function (v) { return m.t + ih - v / max * ih; };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Calibration chart",
+      style: "max-width:620px;margin:0 auto" });
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].forEach(function (v) {
+      svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--grid)" }));
+      svg.appendChild(el("line", { x1: x(v), x2: x(v), y1: m.t, y2: m.t + ih, stroke: "var(--grid)" }));
+      svg.appendChild(el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, Math.round(v * 100) + "%"));
+      svg.appendChild(el("text", { x: x(v), y: m.t + ih + 18, "text-anchor": "middle" }, Math.round(v * 100) + "%"));
+    });
+    svg.appendChild(el("line", { x1: x(0), y1: y(0), x2: x(max), y2: y(max), stroke: "var(--axis)", "stroke-dasharray": "5 5" }));
+    svg.appendChild(el("text", { x: m.l + iw / 2, y: H - 6, "text-anchor": "middle", "class": "axis-title" }, "Average predicted upset chance"));
+    svg.appendChild(el("text", { transform: "rotate(-90)", x: -(m.t + ih / 2), y: 14, "text-anchor": "middle", "class": "axis-title" }, "Actual upset rate"));
+
+    [["Seed Only", "var(--series-1)", "Seeds only"], ["Full", "var(--series-2)", "Seeds + stats"]].forEach(function (cfg) {
+      var pts = D.calibration.filter(function (c) { return c.Model === cfg[0]; })
+        .sort(function (a, b) { return a.Bin - b.Bin; });
+      svg.appendChild(el("polyline", {
+        points: pts.map(function (p) { return x(p.AveragePredicted) + "," + y(p.ActualUpsetRate); }).join(" "),
+        fill: "none", stroke: cfg[1], "stroke-width": 2, "stroke-linejoin": "round"
+      }));
+      pts.forEach(function (p) {
+        var c = el("circle", { cx: x(p.AveragePredicted), cy: y(p.ActualUpsetRate), r: 5, fill: cfg[1],
+          stroke: "var(--surface-1)", "stroke-width": 2 });
+        svg.appendChild(c);
+        var hit = el("circle", { cx: x(p.AveragePredicted), cy: y(p.ActualUpsetRate), r: 14, fill: "transparent" });
+        addHover(hit, function () {
+          return "<b>" + cfg[2] + "</b>, group " + p.Bin + " of 5<br>Predicted: " + pct(p.AveragePredicted) +
+            "<br>Actual: " + pct(p.ActualUpsetRate) + "<br>" + p.Games + " games";
+        });
+        svg.appendChild(hit);
+      });
+    });
+    document.getElementById("chart-calibration").appendChild(svg);
+  })();
+
+  // ---------- matchup predictor ----------
+  (function () {
+    var STATS = [
+      { key: "WinPct", label: "Win %", pred: "WinPctDifference", f: function (v) { return pct(v); }, higherBetter: true },
+      { key: "PointMargin", label: "Point margin", pred: "PointMarginDifference", f: function (v) { return (v > 0 ? "+" : "") + fmt(v, 1); }, higherBetter: true },
+      { key: "SOS", label: "Strength of schedule", pred: "SOSDifference", f: function (v) { return fmt(v, 3); }, higherBetter: true },
+      { key: "FGPct", label: "Field-goal %", pred: "FGPercentDifference", f: function (v) { return pct(v); }, higherBetter: true },
+      { key: "ThreePct", label: "Three-point %", pred: "ThreePPercentDifference", f: function (v) { return pct(v); }, higherBetter: true },
+      { key: "FTPct", label: "Free-throw %", pred: "FTPercentDifference", f: function (v) { return pct(v); }, higherBetter: true },
+      { key: "Rebounds", label: "Rebounds", pred: "ReboundDifference", f: function (v) { return fmt(v, 1); }, higherBetter: true },
+      { key: "Assists", label: "Assists", pred: "AssistDifference", f: function (v) { return fmt(v, 1); }, higherBetter: true },
+      { key: "Turnovers", label: "Turnovers", pred: "TurnoverDifference", f: function (v) { return fmt(v, 1); }, higherBetter: false },
+      { key: "Steals", label: "Steals", pred: "StealDifference", f: function (v) { return fmt(v, 1); }, higherBetter: true },
+      { key: "Blocks", label: "Blocks", pred: "BlockDifference", f: function (v) { return fmt(v, 1); }, higherBetter: true }
+    ];
+    var REGION = {};
+    var seasonSel = document.getElementById("m-season");
+    var aSel = document.getElementById("m-team-a");
+    var bSel = document.getElementById("m-team-b");
+    var out = document.getElementById("matchup-output");
+
+    var seasons = [];
+    D.teams.forEach(function (t) { if (seasons.indexOf(t.Season) < 0) seasons.push(t.Season); });
+    seasons.sort(function (a, b) { return b - a; });
+    seasonSel.innerHTML = seasons.map(function (s) { return "<option>" + s + "</option>"; }).join("");
+
+    function teamsIn(season) {
+      return D.teams.filter(function (t) { return t.Season === season; })
+        .sort(function (a, b) { return a.Seed - b.Seed || a.Team.localeCompare(b.Team); });
+    }
+    function fillTeams(keepA, keepB) {
+      var list = teamsIn(+seasonSel.value);
+      var opts = list.map(function (t) {
+        return "<option value='" + t.TeamID + "'>(" + t.Seed + ") " + escapeHtml(t.Team) + "</option>";
+      }).join("");
+      aSel.innerHTML = opts;
+      bSel.innerHTML = opts;
+      // default example: a 5 seed vs a 12 seed
+      var a = list.filter(function (t) { return t.Seed === 5; })[0] || list[0];
+      var b = list.filter(function (t) { return t.Seed === 12; })[0] || list[1];
+      aSel.value = keepA && list.some(function (t) { return t.TeamID === keepA; }) ? keepA : a.TeamID;
+      bSel.value = keepB && list.some(function (t) { return t.TeamID === keepB; }) ? keepB : b.TeamID;
+    }
+
+    function predict(coefs, diffs) {
+      var z = coefs["(Intercept)"];
+      for (var k in coefs) if (k !== "(Intercept)") z += coefs[k] * diffs[k];
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function render() {
+      var season = +seasonSel.value;
+      var list = teamsIn(season);
+      var A = list.filter(function (t) { return t.TeamID === +aSel.value; })[0];
+      var B = list.filter(function (t) { return t.TeamID === +bSel.value; })[0];
+      if (!A || !B) { out.innerHTML = ""; return; }
+      if (A.TeamID === B.TeamID) {
+        out.innerHTML = "<p class='empty'>Pick two different teams.</p>";
+        return;
+      }
+      if (A.Seed === B.Seed) {
+        out.innerHTML = "<p class='empty'>Both teams are " + A.Seed + " seeds, so neither is the favorite. The models only cover games between different seeds.</p>";
+        return;
+      }
+      var fav = A.Seed < B.Seed ? A : B;
+      var dog = fav === A ? B : A;
+
+      var diffs = { SeedDifference: dog.Seed - fav.Seed };
+      STATS.forEach(function (s) { diffs[s.pred] = dog[s.key] - fav[s.key]; });
+      var pSeed = predict(D.coefficients.seed_only, diffs);
+      var pFull = predict(D.coefficients.full, diffs);
+
+      function teamBox(t, role) {
+        return "<div class='team-box'><div class='role'>" + role + "</div><div class='name'>(" + t.Seed + ") " +
+          escapeHtml(t.Team) + "</div><div class='meta'>" + t.Wins + "\u2013" + t.Losses + " regular season, " + season + "</div></div>";
+      }
+      function probRow(label, p, color) {
+        return "<div class='prob-row'><div>" + label + "</div><div class='prob-track'><div class='prob-fill' style='width:" +
+          (p * 100).toFixed(1) + "%;background:" + color + "'></div></div><div class='prob-value'>" + pct(p, 0) + "</div></div>";
+      }
+
+      var game = D.results.filter(function (r) {
+        return r.Season === season &&
+          ((r.WTeamID === A.TeamID && r.LTeamID === B.TeamID) || (r.WTeamID === B.TeamID && r.LTeamID === A.TeamID));
+      })[0];
+      var actual;
+      if (game) {
+        var winner = game.WTeamID === fav.TeamID ? fav : dog;
+        actual = "<b>These teams met in the " + season + " tournament.</b> " + escapeHtml(winner.Team) + " won " +
+          game.WScore + "\u2013" + game.LScore + (winner === dog ? " \u2014 an upset." : ", as the favorite.");
+      } else if (season === 2026) {
+        actual = "2026 tournament results are not in the dataset, so this is a pure prediction.";
+      } else {
+        actual = "These teams did not play each other in the " + season + " tournament, so this is a what-if matchup.";
+      }
+      if (season >= 2003 && season <= 2019) {
+        actual += " <i>Note: " + season + " was a training season, so the models already saw this tournament.</i>";
+      }
+
+      var diffText = Math.abs(pFull - pSeed) < 0.03 ? "The stats barely change the seed-based estimate."
+        : pFull > pSeed ? "The stats make " + escapeHtml(dog.Team) + " look stronger than a typical " + dog.Seed + " seed."
+        : "The stats make " + escapeHtml(dog.Team) + " look weaker than a typical " + dog.Seed + " seed.";
+
+      var rows = STATS.map(function (s) {
+        var fv = fav[s.key], dv = dog[s.key];
+        var favBetter = s.higherBetter ? fv > dv : fv < dv;
+        var dogBetter = s.higherBetter ? dv > fv : dv < fv;
+        var o = orBy[s.pred];
+        var clear = o && (o.Lower95 > 1 || o.Upper95 < 1);
+        return "<tr><td>" + s.label + (clear ? " <span class='tag'>key stat</span>" : "") + "</td><td class='num" +
+          (favBetter ? " better" : "") + "'>" + s.f(fv) + "</td><td class='num" + (dogBetter ? " better" : "") + "'>" + s.f(dv) + "</td></tr>";
+      }).join("");
+
+      out.innerHTML =
+        "<div class='matchup-grid'>" + teamBox(fav, "Favorite") + teamBox(dog, "Underdog") + "</div>" +
+        "<div style='font-size:15px;font-weight:600;margin-top:4px'>Chance " + escapeHtml(dog.Team) + " pulls the upset</div>" +
+        probRow("Seeds only", pSeed, "var(--series-1)") +
+        probRow("Seeds + stats", pFull, "var(--series-2)") +
+        "<div class='callout'>" + diffText + " " + actual + "</div>" +
+        "<h2 style='font-size:16px;margin:20px 0 8px'>Regular-season comparison</h2>" +
+        "<table><thead><tr><th>Statistic</th><th class='num'>" + escapeHtml(fav.Team) + "</th><th class='num'>" +
+        escapeHtml(dog.Team) + "</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+        "<p class='source'>Bold marks the better value (fewer is better for turnovers). Key stats had a clear effect in the model. " +
+        "Probabilities use the Script 04 models trained on 2003\u20132019. Source: data/team_season_statistics.csv, data/MNCAATourneySeeds.csv.</p>";
+    }
+
+    seasonSel.addEventListener("change", function () { fillTeams(); render(); });
+    aSel.addEventListener("change", render);
+    bSel.addEventListener("change", render);
+    fillTeams();
+    render();
+  })();
+
+  // ---------- games table ----------
+  (function () {
+    var sSel = document.getElementById("g-season");
+    var rSel = document.getElementById("g-result");
+    var search = document.getElementById("g-search");
+    var seasons = [];
+    D.test_games.forEach(function (g) { if (seasons.indexOf(g.Season) < 0) seasons.push(g.Season); });
+    seasons.sort();
+    sSel.innerHTML = "<option value='all'>All seasons</option>" +
+      seasons.map(function (s) { return "<option>" + s + "</option>"; }).join("");
+
+    var sortKey = "Full", sortDir = -1;
+    var cols = [
+      { key: "Season", label: "Season", num: false },
+      { key: "FavoriteTeam", label: "Favorite", num: false },
+      { key: "UnderdogTeam", label: "Underdog", num: false },
+      { key: "Upset", label: "Result", num: false },
+      { key: "SeedOnly", label: "Seeds only", num: true },
+      { key: "Full", label: "Seeds + stats", num: true }
+    ];
+
+    function draw() {
+      var q = search.value.trim().toLowerCase();
+      var rows = D.test_games.filter(function (g) {
+        return (sSel.value === "all" || g.Season === +sSel.value) &&
+          (rSel.value === "all" || g.Upset === +rSel.value) &&
+          (!q || g.FavoriteTeam.toLowerCase().indexOf(q) >= 0 || g.UnderdogTeam.toLowerCase().indexOf(q) >= 0);
+      });
+      rows.sort(function (a, b) {
+        var va = a[sortKey], vb = b[sortKey];
+        if (typeof va === "string") return va.localeCompare(vb) * sortDir;
+        return (va - vb) * sortDir;
+      });
+      var ups = rows.filter(function (g) { return g.Upset === 1; }).length;
+      document.getElementById("games-count").textContent =
+        rows.length + " games, " + ups + " upsets";
+      if (!rows.length) {
+        document.getElementById("table-games").innerHTML = "<p class='empty'>No games match these filters.</p>";
+        return;
+      }
+      document.getElementById("table-games").innerHTML =
+        "<table><thead><tr>" + cols.map(function (c) {
+          var arrow = c.key === sortKey ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "";
+          return "<th class='sortable" + (c.num ? " num" : "") + "' data-key='" + c.key + "'>" + c.label + arrow + "</th>";
+        }).join("") + "</tr></thead><tbody>" +
+        rows.map(function (g) {
+          return "<tr><td>" + g.Season + "</td><td>(" + g.FavoriteSeed + ") " + escapeHtml(g.FavoriteTeam) +
+            "</td><td>(" + g.UnderdogSeed + ") " + escapeHtml(g.UnderdogTeam) + "</td><td>" +
+            (g.Upset ? "<span class='tag upset'>Upset</span>" : "<span class='tag'>Favorite won</span>") +
+            "</td><td class='num'>" + pct(g.SeedOnly, 0) + "</td><td class='num'>" + pct(g.Full, 0) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+      document.querySelectorAll("#table-games th.sortable").forEach(function (th) {
+        th.addEventListener("click", function () {
+          var k = th.dataset.key;
+          if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = cols.filter(function (c) { return c.key === k; })[0].num ? -1 : 1; }
+          draw();
+        });
+      });
+    }
+    [sSel, rSel].forEach(function (n) { n.addEventListener("change", draw); });
+    search.addEventListener("input", draw);
+    draw();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,248 +1,125 @@
 # Predicting NCAA Tournament Upsets
 
-A sports analytics research project examining which regular-season team statistics are most useful for predicting upsets in the NCAA Men’s Basketball Tournament.
+A sports analytics research project testing whether regular-season team statistics predict upsets in the NCAA Men’s Basketball Tournament better than tournament seeds alone.
 
-## Overview
+**Research question:** Which regular-season team statistics are most useful for predicting upsets in the NCAA Men’s Basketball Tournament?
 
-Tournament seeds provide an indication of team strength, but they do not fully explain why upsets occur. This project investigates whether regular-season statistics can help identify teams likely to outperform their tournament seed.
+An **upset** is a game where the team with the larger seed number wins (for example, a 12 seed beating a 5 seed). Games from every tournament round are included. Games between equal seeds are left out because neither team is the favorite.
 
-**Research Question:** Which regular-season team statistics are most useful for predicting upsets in the NCAA Men’s Basketball Tournament?
+## Status
 
-For this project, an upset occurs when a team with a larger numerical seed defeats a team with a smaller numerical seed.
+**Complete.** All five scripts run from start to finish, the models have been trained and tested, and the results dashboard is finished.
 
-The analysis includes NCAA Tournament games from **all tournament rounds**, rather than only first-round matchups.
+| Part | Status |
+|---|---|
+| Data preparation (`01`, `02`) | Done |
+| Exploratory analysis (`03`) | Done |
+| Predictive modeling and testing (`04`) | Done |
+| Results dashboard (`05`, `dashboard/`) | Done |
+| Final presentation (slides and video) | Done |
+
+## Key Results
+
+1. **Seeds alone predicted upsets at least as well as seeds plus regular-season stats.** On the 2021–2025 tournaments, the seeds-only model had a log loss of 0.583 and 71.2% accuracy. The model with seeds plus 11 regular-season stats had a log loss of 0.594 and 67.6% accuracy.
+2. **The difference is small enough to be chance.** Resampling the 309 test games 5,000 times gave a 95% range for the change in log loss of 0.040 worse to 0.017 better. The stats showed no improvement, but this sample cannot rule one out.
+3. **Point margin and strength of schedule matter most.** After accounting for seed, they were the only stats clearly linked to upsets. A one standard deviation better point margin for the underdog multiplied the odds of an upset by 1.97 (95% CI 1.44–2.69); for strength of schedule, by 1.58 (1.15–2.19).
+4. **The stats helped on the training years but did not carry over.** In cross-validation on 2003–2019 the stats model was better (log loss 0.538 vs. 0.551), which suggests the selection committee’s seeds already capture most of what these stats show.
+
+| Model | Training log loss (CV) | Test log loss | Test AUC | Test accuracy |
+|---|---:|---:|---:|---:|
+| Seeds only | 0.551 | **0.583** | **0.629** | 71.2% |
+| Seeds + all stats | **0.538** | 0.594 | 0.616 | 67.6% |
+| Seeds + selected stats | 0.540 | 0.591 | 0.617 | 67.6% |
+| Same chance every game | 0.600 | 0.600 | 0.500 | 71.2% |
+
+Lower log loss is better; higher AUC is better. Accuracy alone is misleading here, because always picking the favorite is right 71.2% of the time.
+
+![Odds ratios](figures/odds_ratios.png)
+
+## Dashboard
+
+`dashboard/index.html` is an interactive results dashboard. **Open it in any web browser** — it needs no R, no internet connection and no installation. Keep `index.html` and `data.js` in the same folder.
+
+Working features:
+
+- **Overview:** key results and upset rate by seed difference.
+- **Matchup Predictor:** pick any two teams from the same tournament field (2003–2026) to see each model’s upset probability, a side-by-side comparison of their regular-season stats, and the real result if they played.
+- **Which Stats Matter:** odds ratio chart with 95% intervals, also available as a table.
+- **Model Test:** model comparison table, resampling result, and a predicted-vs-actual calibration chart.
+- **2021–2025 Games:** every test game with both models’ predictions, filterable by season, result and team, and sortable by any column.
+- **Method:** a summary of the data, models and limitations.
+
+The dashboard reads `dashboard/data.js`, which `scripts/05_dashboard_data.R` creates from the results of Scripts 01–04.
+
+## How to Run
+
+1. Clone this repository and open it in RStudio, with the working directory set to the main project folder.
+2. Download `MRegularSeasonDetailedResults.csv` from the [Kaggle March Machine Learning Mania 2026 data page](https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data) and place it in `data/`. The copy in this repository is an empty placeholder because the full file is too large for GitHub.
+3. Install the packages: `install.packages(c("tidyverse", "jsonlite"))`.
+4. Run the scripts in order: `01_data_preparation.R`, `02_tournament_matchups.R`, `03_exploratory_analysis.R`, `04_modeling.R`, `05_dashboard_data.R`.
+5. Open `dashboard/index.html` in a web browser.
+
+Every output file from Scripts 02–05 is already in the repository, so Steps 2–4 are only needed to reproduce the results. Script 01 is the only one that needs the large Kaggle file.
 
 ## Methods
 
-The project uses regular-season and NCAA Tournament data beginning with the 2003 season because detailed regular-season statistics are available starting in 2003.
+### Data
 
-The analysis process includes:
+Data comes from Kaggle’s **March Machine Learning Mania 2026** dataset. Detailed regular-season box scores begin in 2003, so the analysis uses the 2003–2025 tournaments (there was no 2020 tournament): **1,367 games, 392 upsets (28.7%)**.
 
-- Cleaning and combining regular-season results, tournament results, tournament seeds, and team information.
-- Calculating season-level statistics for each team.
-- Calculating a strength-of-schedule measure using opponent winning percentage and opponents' opponent winning percentage.
-- Creating NCAA Tournament matchups between the favorite and underdog based on tournament seeds.
-- Comparing the regular-season statistical profiles of the two teams in each matchup.
-- Creating predictor variables representing the difference between the underdog and favorite.
-- Conducting exploratory analysis to identify variables associated with tournament upsets.
-- Using logistic regression to estimate the probability of an upset.
-- Comparing the predictive model with tournament seeds.
-- Evaluating model performance on later seasons.
+Files used: `MRegularSeasonDetailedResults.csv`, `MNCAATourneyCompactResults.csv`, `MNCAATourneySeeds.csv`, `MTeams.csv`.
 
-## Potential Predictors
+### Predictors
 
-Regular-season statistics being considered include:
+Each predictor is the difference **underdog statistic − favorite statistic**, so a positive value means the underdog had the higher value. Candidates: seed difference, win percentage, points scored, points allowed, point margin, field-goal %, three-point %, free-throw %, rebounds, assists, turnovers, steals, blocks and strength of schedule.
 
-- Winning percentage
-- Average points scored
-- Average points allowed
-- Average point margin
-- Field-goal percentage
-- Three-point percentage
-- Free-throw percentage
-- Average rebounds
-- Average assists
-- Average turnovers
-- Average steals
-- Average blocks
-- Strength of schedule
-- Tournament seed difference
+Strength of schedule is **SOS = ⅔ × OWP + ⅓ × OOWP**, where OWP is the average win percentage of a team’s opponents and OOWP is the average OWP of those opponents.
 
-For tournament matchups, statistical differences are calculated as:
+### Models and testing
 
-**Underdog Statistic - Favorite Statistic**
+- **Training seasons:** 2003–2019 (1,058 games). **Test seasons:** 2021–2025 (309 games), used once for the final comparison.
+- **Seeds only:** logistic regression on seed difference. This is the baseline.
+- **Seeds + all stats:** seed difference plus 11 stats. Points scored and points allowed were left out because point margin equals their difference; the remaining predictors all have VIF below 5.
+- **Seeds + selected stats:** backward selection by AIC, always keeping seed difference.
+- Model choices used leave-one-season-out cross-validation on the training seasons only.
+- Models were compared on log loss, Brier score, AUC and accuracy, with a 5,000-sample bootstrap for the uncertainty in the improvement over seeds only.
 
-Therefore, a positive difference means the underdog had a higher value for that statistic during the regular season, while a negative difference means the favorite had the higher value.
+### Limitations
 
-The final set of predictors will be determined through exploratory analysis and model evaluation.
-
-## Strength of Schedule
-
-A strength-of-schedule variable was added to provide additional context for each team's regular-season performance.
-
-Strength of schedule is calculated using:
-
-- **OWP:** Average winning percentage of a team's opponents.
-- **OOWP:** Average opponent winning percentage of those opponents.
-
-The project-level strength-of-schedule measure is calculated as:
-
-**SOS = (2/3 × OWP) + (1/3 × OOWP)**
-
-For tournament matchups, `SOSDifference` is calculated as:
-
-**Underdog SOS - Favorite SOS**
-
-A positive value means the underdog played the stronger regular-season schedule, while a negative value means the favorite played the stronger schedule.
-
-## Data Source
-
-Data comes from Kaggle's March Machine Learning Mania 2026 dataset.
-
-Files used:
-
-- `MRegularSeasonDetailedResults.csv`
-- `MNCAATourneyCompactResults.csv`
-- `MNCAATourneySeeds.csv`
-- `MTeams.csv`
+- 309 test games from five tournaments is a small sample.
+- Season averages miss injuries, hot streaks and late-season form.
+- Seed difference treats every matchup with the same gap alike (a 1 vs. 2 counts the same as a 15 vs. 16).
+- Games between equal seeds are left out.
 
 ## Project Files
 
-### `01_data_preparation.R`
-
-This script prepares the regular-season data.
-
-It:
-
-- Loads the NCAA datasets.
-- Separates each regular-season game into winner and loser perspectives.
-- Converts the results into team-game observations.
-- Calculates game-level statistics.
-- Summarizes the game-level data into season-level statistics for every team.
-- Calculates opponent winning percentage (OWP).
-- Calculates opponents' opponent winning percentage (OOWP).
-- Creates the strength-of-schedule measure.
-- Adds team names to the season-level dataset.
-
-The resulting team-season dataset is saved as:
-
-`team_season_statistics.csv`
-
-### `02_tournament_matchups.R`
-
-This script prepares the NCAA Tournament matchup data.
-
-It:
-
-- Loads tournament results and tournament seeds.
-- Restricts the analysis to seasons beginning in 2003.
-- Extracts the numerical portion of each tournament seed.
-- Determines the favorite and underdog in each matchup.
-- Identifies whether an upset occurred.
-- Joins regular-season statistics for both teams.
-- Calculates differences between the underdog's and favorite's regular-season statistics.
-- Includes strength-of-schedule difference as a predictor.
-- Adds team names to make the dataset easier to interpret.
-
-The resulting tournament dataset is saved as:
-
-`tournament_upset_data.csv`
-
-The dataset contains **1,367 NCAA Tournament matchups from 2003 through 2025**, including:
-
-- **392 upsets (28.7%)**
-- **975 non-upsets (71.3%)**
-- **No missing values**
-
-### `03_exploratory_analysis.R`
-
-This script performs exploratory analysis on the tournament matchup dataset.
-
-It:
-
-- Calculates the overall frequency of tournament upsets.
-- Examines upset rates at different tournament seed differences.
-- Compares regular-season statistical differences between upsets and non-upsets.
-- Creates boxplots for several potential predictors.
-- Examines correlations among predictor variables.
-- Calculates simple correlations between each predictor and the upset indicator.
-- Creates summary datasets for use in interpreting the results.
-
-The exploratory analysis produces:
-
-- `upset_summary.csv`
-- `upsets_by_seed_difference.csv`
-- `upset_statistic_comparison.csv`
-
-## Exploratory Analysis Results
-
-Of the **1,367 tournament games** included in the analysis:
-
-- **392 (28.7%)** were upsets.
-- **975 (71.3%)** were won by the favorite.
-
-The exploratory results suggest that upsets are more likely when the statistical difference between the underdog and favorite is smaller.
-
-Several variables showed notable relationships with the upset indicator:
-
-- **Seed Difference:** -0.282
-- **Point Margin Difference:** 0.231
-- **Strength of Schedule Difference:** 0.194
-- **Win Percentage Difference:** 0.148
-- **Turnover Difference:** -0.101
-- **Field-Goal Percentage Difference:** 0.098
-
-Seed difference had the strongest relationship with the upset indicator. As the difference between the favorite's and underdog's seeds increased, upsets generally became less common.
-
-Point margin also showed a notable relationship with upsets. In games won by the favorite, the underdog averaged a point-margin disadvantage of approximately **4.69 points** compared with the favorite. In upset games, that disadvantage was only approximately **1.95 points**.
-
-Strength of schedule also showed a relationship with tournament upsets. When the favorite won, the average SOS difference was approximately **-0.041**. In upset games, the average SOS difference was approximately **-0.021**. This suggests that underdogs that won tended to have a smaller strength-of-schedule disadvantage relative to the favorite.
-
-Overall, the exploratory analysis suggests that upset-winning underdogs tend to be more statistically similar to their favored opponents than underdogs that lose. These relationships will be investigated further during predictive modeling.
+| File | What it does | Outputs |
+|---|---|---|
+| `scripts/01_data_preparation.R` | Turns regular-season games into one row per team, then season averages and strength of schedule | `data/team_season_statistics.csv` |
+| `scripts/02_tournament_matchups.R` | Builds each tournament game as favorite vs. underdog with underdog-minus-favorite stat differences | `data/tournament_upset_data.csv` |
+| `scripts/03_exploratory_analysis.R` | Upset rates, upset vs. non-upset comparisons, boxplots and correlations | `data/upset_summary.csv`, `data/upsets_by_seed_difference.csv`, `data/upset_statistic_comparison.csv` |
+| `scripts/04_modeling.R` | Fits and tests the logistic regression models | `data/model_comparison.csv`, `data/model_improvement.csv`, `data/model_odds_ratios.csv`, `data/model_vif.csv`, `data/test_predictions.csv`, `figures/odds_ratios.png`, `figures/calibration.png` |
+| `scripts/05_dashboard_data.R` | Packages the results for the dashboard | `dashboard/data.js` |
+| `dashboard/index.html` | Interactive results dashboard | — |
 
 ## Tools
 
-- R and RStudio for data preparation, analysis, and visualization
-- tidyverse for data manipulation
-- ggplot2 for visualization
-- GitHub for project documentation and version control
+- R and RStudio (tidyverse, ggplot2, jsonlite) for data preparation, modeling and figures
+- HTML, CSS and JavaScript for the dashboard
+- GitHub for version control and documentation
 
-## Milestone 1
+## Project History
 
-For Milestone 1, I selected my research question, discussed the project with my faculty advisor, downloaded and examined the datasets, and identified relevant background articles related to NCAA Tournament upset prediction.
-
-I also established the overall direction of the project and identified regular-season team statistics that could potentially help explain tournament upsets.
-
-**Milestone 1 Video:**  
-https://youtu.be/RUV-nK5dAqw
-
-## Milestone 2
-
-For Milestone 2, I completed the main data preparation process and began the exploratory analysis of NCAA Tournament upsets.
-
-The first R script transforms the detailed regular-season results into a team-level format. Because the original NCAA dataset records statistics separately for the winning and losing teams, the data is reorganized so that every team receives its own observation for each game. These game-level observations are then summarized to create season-level statistics for every team.
-
-A strength-of-schedule measure was also added using opponent winning percentage and opponents' opponent winning percentage. This provides additional context for team performance by accounting for the quality of competition faced during the regular season.
-
-The second script combines the regular-season statistics with NCAA Tournament results and tournament seeds. Each tournament matchup is organized into a favorite and an underdog based on seed. The analysis includes tournament games from all rounds beginning in 2003.
-
-An upset indicator is created where:
-
-- `1` = the underdog won
-- `0` = the favorite won
-
-Predictor variables are calculated using:
-
-**Underdog Statistic - Favorite Statistic**
-
-The third script performs exploratory analysis on the completed tournament dataset. The analysis compares upset and non-upset games, examines upset rates by seed difference, creates visualizations for several potential predictors, and examines correlations between regular-season statistical differences and tournament upsets.
-
-The dataset contains **1,367 tournament matchups**, of which **392 (28.7%)** were upsets.
-
-Initial results indicate that seed difference, regular-season point-margin difference, strength-of-schedule difference, and winning-percentage difference are among the variables most strongly associated with tournament upsets.
-
-The next stage of the project will use these results to guide predictive modeling. Logistic regression models will be developed to estimate upset probabilities and determine whether regular-season statistics provide predictive value beyond tournament seeds alone.
-
-**Milestone 2 Video:**  
-
-
-## Next Steps
-
-The next steps for the project include:
-
-- Use the exploratory results to select and evaluate potential predictors.
-- Examine multicollinearity among related regular-season statistics.
-- Build a baseline model using tournament seed information.
-- Build a logistic regression model incorporating regular-season statistics.
-- Determine whether regular-season statistics improve prediction beyond tournament seeds.
-- Evaluate model performance using later tournament seasons.
-- Interpret which variables provide the most useful information for predicting tournament upsets.
+- **Milestone 1:** chose the research question, met with my faculty advisor, examined the datasets and gathered background articles. Video: https://youtu.be/RUV-nK5dAqw
+- **Milestone 2:** built the data preparation and matchup scripts and completed the exploratory analysis. Video: _add link_
+- **Final:** built and tested the predictive models, created the dashboard, and completed the final presentation.
 
 ## References
 
 - Dartmouth Sports Analytics: First-round upset indicators
 - Matt Worley: Predicting Upsets with Machine Learning
 - Dutta, S., Jacobson, S. H., & Sauppe, J. J. (2017). *Identifying NCAA tournament upsets using Balance Optimization Subset Selection.*
+- Kaggle. *March Machine Learning Mania 2026* [Data set].
 
 ## Author
 
