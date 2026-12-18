@@ -124,7 +124,7 @@ For Milestone 2, I completed the main data preparation process and the explorato
 The first script reorganizes the detailed regular-season results so that every team receives its own observation for each game, then summarizes them into season-level statistics and a strength-of-schedule measure. The second script combines these statistics with tournament results and seeds, organizes each matchup into a favorite and an underdog, and calculates every predictor as underdog minus favorite. The third script compares upset and non-upset games, examines upset rates by seed difference, and calculates correlations between the statistical differences and upsets.
 
 **Milestone 2 Video:**  
-_add link_
+https://youtu.be/i24SQnUuNQw
 
 ## Milestone 3
 
