@@ -136,8 +136,11 @@ The main finding is that seeds alone predicted upsets at least as well as seeds 
 
 The fifth script (`05_dashboard_data.R`) packages the results for an interactive dashboard (`dashboard/index.html`) that runs in any web browser with nothing to install. It includes a matchup predictor for any two tournament teams from 2003–2026, the odds ratio chart, the model comparison, and every 2021–2025 test game with both models’ predictions.
 
-**Final Presentation Video:**  
-_add link_
+**Milestone 3 Video:**  
+https://youtu.be/lnvJLPohsWU
+
+**Final Presentation Video:**
+
 
 ## References
 
